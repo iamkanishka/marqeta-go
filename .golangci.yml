@@ -1,0 +1,110 @@
+# golangci-lint configuration for marqeta-go
+# https://golangci-lint.run/usage/configuration/
+ 
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # Correctness
+    - errcheck       # unchecked error return values
+    - gosimple       # simplification suggestions
+    - govet          # go vet checks (shadow, printf, composites, …)
+    - ineffassign    # detect ineffectual assignments
+    - staticcheck    # comprehensive static analysis (includes SA, S, ST rules)
+    - unused         # unused code
+
+    # Style / best practice
+    - gofmt          # formatting (should always be clean)
+    - goimports      # import ordering
+    - revive         # fast, configurable replacement for golint
+    - misspell       # spelling errors in comments and strings
+    - unconvert      # unnecessary type conversions
+    - unparam        # unused function parameters
+
+    # Security
+    - gosec          # potential security issues (G-rules)
+
+    # Error wrapping
+    - errorlint      # mistakes around error wrapping (Go 1.13+ errors)
+
+    # Complexity / maintainability
+    - cyclop         # cyclomatic complexity per function
+    - gocognit       # cognitive complexity per function
+    - maintidx       # maintainability index
+
+linters-settings:
+  errcheck:
+    # In test HTTP handlers we deliberately discard json.Encoder.Encode errors
+    # (the connection is controlled and the error can never occur); those sites
+    # use `_ = json.NewEncoder(w).Encode(v)` which satisfies errcheck.
+    check-type-assertions: true
+    check-blank: false
+
+  govet:
+    enable-all: true
+    disable:
+      - fieldalignment  # struct padding optimisation is left to the author
+
+  revive:
+    rules:
+      - name: exported
+        arguments:
+          - "checkPrivateReceivers"
+          - "sayRepetitiveInsteadOfStutters"
+      - name: var-naming
+      - name: package-comments
+      - name: error-return
+      - name: if-return
+      - name: increment-decrement
+      - name: range
+      - name: time-equal
+      - name: unexported-return
+      - name: unused-parameter
+      - name: use-any
+
+  gosec:
+    excludes:
+      # SHA-1 is used intentionally for legacy webhook signature verification
+      # only. The function is clearly documented as a legacy path; callers
+      # should use VerifySignature (SHA-256) for all new integrations.
+      - G401
+      - G501
+
+  cyclop:
+    max-complexity: 20
+    package-average: 10.0
+
+  gocognit:
+    min-complexity: 30
+
+  maintidx:
+    under: 20
+
+  misspell:
+    locale: US
+
+issues:
+  exclude-rules:
+    # Test files: relax some rules that would be overly noisy without adding safety
+    - path: "_test\\.go$"
+      linters:
+        - gosec       # test helpers may use math/rand, weak crypto for test vectors, etc.
+        - cyclop      # table-driven tests are intentionally long
+        - gocognit    # same
+        - maintidx    # same
+        - unparam     # test helpers often have fixed-value parameters
+
+    # The internal/transport package uses math/rand/v2 for jitter; G404 (weak RNG)
+    # does not apply since jitter is not a security-sensitive operation.
+    - path: "internal/transport/transport\\.go$"
+      linters:
+        - gosec
+      text: "G404"
+
+  # Show all issues; don't cap at 50
+  max-issues-per-linter: 0
+  max-same-issues: 0
