@@ -1,0 +1,15 @@
+# Build output
+*.exe
+*.test
+*.out
+
+# Editor artifacts
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Test coverage
+coverage.out
+coverage.html
